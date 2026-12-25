@@ -67,7 +67,7 @@ describe('UsersManagementRest', () => {
 
         const result = await service.getLogins([1, 2]);
 
-        expect(mockHttpClient.get).toHaveBeenCalledWith("/users-management?nodeIds=1%3B2");
+        expect(mockHttpClient.get).toHaveBeenCalledWith("/users-management?nodeIds=1%2C2");
         expect(result).toEqual(["jdoe"]);
     });
 

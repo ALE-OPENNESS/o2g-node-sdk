@@ -52,7 +52,7 @@ export default class UsersManagementRest extends RestService {
 
         let uriGet = this._uri;
         if (nodeIds) {
-            uriGet = UtilUri.appendQuery(uriGet, 'nodeIds', nodeIds.join(';'));
+            uriGet = UtilUri.appendQuery(uriGet, 'nodeIds', nodeIds.join(','));
         }
 
         const logins = this.getResult<LoginsResponse>(await this._httpClient.get(uriGet));

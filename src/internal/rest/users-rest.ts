@@ -67,7 +67,7 @@ export default class UsersRest extends RestService {
 
         let uriGet = this._uri.replace('/users', '/logins');
         if (nodeIds) {
-            uriGet = UtilUri.appendQuery(uriGet, 'nodeIds', nodeIds.join(';'));
+            uriGet = UtilUri.appendQuery(uriGet, 'nodeIds', nodeIds.join(','));
         }
 
         if (onlyACD) {

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.5] - 2026-12-25
+
+### Changed
+
+- **Breaking:** the second parameter of `Telephony.unPark()` is now `unParkFrom`, the phone number of the device where the call is parked, instead of `heldCallRef`. It is optional: `unPark(deviceId)` retrieves the call parked on `deviceId` itself. Calls that pass a call reference must be updated. Both parameters are strings, so neither TypeScript nor JavaScript reports an outdated call.
+
+### Fixed
+
+- `Telephony.unPark()` sent a `heldCallRef` field that is not part of the O2G API. It now sends `unParkFrom`, or no body when the call is parked on the same device.
+- `Users.getLogins()` and `UsersManagement.getLogins()` now separate the node ids with a comma, as documented by O2G, instead of a semicolon. Only requests with several nodes are affected.
+- `Messaging.deleteVoiceMessages()` now separates the message ids with a comma, as documented by O2G, instead of a semicolon. Only requests with several messages are affected.
+
 ## [2.6.4] - 2026-12-25
 
 ### Added

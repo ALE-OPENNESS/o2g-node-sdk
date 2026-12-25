@@ -99,7 +99,7 @@ describe('UsersRest', () => {
         const result = await service.getLogins([1, 2], true, true);
 
         expect(mockHttpClient.get).toHaveBeenCalledWith(
-            "/logins?nodeIds=1%3B2&onlyACD&onlyWithExtLogin"
+            "/logins?nodeIds=1%2C2&onlyACD&onlyWithExtLogin"
         );
         expect(result).toEqual(["user1", "user2"]);
     });

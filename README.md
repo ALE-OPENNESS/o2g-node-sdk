@@ -54,6 +54,22 @@ await O2G.telephony.makeCall("1234", "5678");
 await O2G.shutdown();
 ```
 
+## What's New in 2.6.5
+
+> **Breaking change:** the second parameter of `O2G.telephony.unPark()` is now the
+> phone number of the device where the call is parked, not a call reference:
+> `unPark(deviceId, unParkFrom)`, or `unPark(deviceId)` if the call is parked on
+> the same device. No compile error is raised for an outdated call, even in
+> TypeScript, so check your code.
+
+**Fixed**
+
+- `O2G.telephony.unPark()` now sends the `unParkFrom` field expected by the O2G server.
+- `getLogins()` on `O2G.users` and `O2G.usersManagement` now separates the node ids
+  with a comma, so that you can filter on several nodes.
+- `O2G.messaging.deleteVoiceMessages()` now separates the message ids with a comma,
+  so that you can delete several messages at once.
+
 ## What's New in 2.6.4
 
 > **Breaking change:** if you pass `loginName` to `makeCallEx()`, add the new

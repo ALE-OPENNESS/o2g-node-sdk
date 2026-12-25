@@ -947,8 +947,8 @@ export default class TelephonyRest extends RestService {
         return httpResponse.isSuccessStatusCode();
     }
 
-    async unPark(deviceId: string, heldCallRef: string): Promise<boolean> {
-        this.#logger.info(`unPark deviceId={}, heldCallRef={}`, deviceId, heldCallRef);
+    async unPark(deviceId: string, unParkFrom: string | null = null): Promise<boolean> {
+        this.#logger.info(`unPark deviceId={}, unParkFrom={}`, deviceId, unParkFrom);
 
         let uriPost = UtilUri.appendPath(
             this._uri,
@@ -957,8 +957,13 @@ export default class TelephonyRest extends RestService {
             'unpark'
         );
 
+        if (unParkFrom === null) {
+            const httpResponse = await this._httpClient.post(uriPost);
+            return httpResponse.isSuccessStatusCode();
+        }
+
         const _json = JSON.stringify({
-            heldCallRef: AssertUtil.notNullOrEmpty(heldCallRef, 'heldCallRef'),
+            unParkFrom: AssertUtil.notNullOrEmpty(unParkFrom, 'unParkFrom'),
         });
         this.#logger.debug(`unPark request={}`, _json);
 

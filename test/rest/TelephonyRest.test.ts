@@ -798,16 +798,25 @@ describe('TelephonyRest Full Suite', () => {
     // ----------------------------
     // unPark
     // ----------------------------
-    it('unPark should POST correct URL', async () => {
+    it('unPark should POST the number of the device where the call is parked', async () => {
         mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
 
-        const result = await service.unPark("23000", '11111aaaaa');
+        const result = await service.unPark("23000", "23001");
 
         expect(mockHttpClient.post).toHaveBeenCalledWith(
             `${baseUri}/devices/23000/unpark`,
-            new HttpContent(JSON.stringify({ heldCallRef: "11111aaaaa" }))
+            new HttpContent(JSON.stringify({ unParkFrom: "23001" }))
         );
 
+        expect(result).toBe(true);
+    });
+
+    it('unPark should POST without body when the call is parked on the same device', async () => {
+        mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
+
+        const result = await service.unPark("23000");
+
+        expect(mockHttpClient.post).toHaveBeenCalledWith(`${baseUri}/devices/23000/unpark`);
         expect(result).toBe(true);
     });
 

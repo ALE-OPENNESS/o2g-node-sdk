@@ -253,7 +253,7 @@ describe('MessagingRest Full Suite', () => {
         );
 
         expect(mockHttpClient.delete).toHaveBeenCalledWith(
-            `${baseUri}/100/voicemails?loginName=oxe1001&msgIds=vm1%3Bvm2`
+            `${baseUri}/100/voicemails?loginName=oxe1001&msgIds=vm1%2Cvm2`
         );
 
         expect(result).toBe(true);

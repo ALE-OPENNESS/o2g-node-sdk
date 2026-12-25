@@ -217,7 +217,7 @@ export default class MessagingRest extends RestService {
         }
 
         if (msgIds) {
-            uriDelete = UtilUri.appendQuery(uriDelete, 'msgIds', msgIds.join(';'));
+            uriDelete = UtilUri.appendQuery(uriDelete, 'msgIds', msgIds.join(','));
         }
 
         const httpResponse = await this._httpClient.delete(uriDelete);

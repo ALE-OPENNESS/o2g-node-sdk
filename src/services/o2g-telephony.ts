@@ -1025,14 +1025,19 @@ export class Telephony extends EventEmitter {
 
     /**
      * Unparks a previously parked call onto the specified device.
+     * <p>
+     * If `unParkFrom` is not provided, the call parked on the current device
+     * (`deviceId`) is retrieved.
      *
-     * @param deviceId    the device from which the unpark is requested
-     * @param heldCallRef the reference of the parked call
+     * @param deviceId   the device from which the unpark is requested
+     * @param unParkFrom the phone number of the device where the call has been
+     *                   parked, or `null` if it is parked on `deviceId`. This is
+     *                   not a call reference.
      * @returns `true` if the operation succeeded; `false` otherwise.
      * @see park
      */
-    async unPark(deviceId: string, heldCallRef: string): Promise<boolean> {
-        return await this.#telephonyRest.unPark(deviceId, heldCallRef);
+    async unPark(deviceId: string, unParkFrom: string | null = null): Promise<boolean> {
+        return await this.#telephonyRest.unPark(deviceId, unParkFrom);
     }
 
     /**
