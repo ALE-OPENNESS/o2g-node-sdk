@@ -21,6 +21,7 @@ import { EventRegistry } from "../../src/events/event-dispatcher";
 import CallCenterStatisticsRest from "../../src/internal/rest/ccStatistics-rest";
 import { AgentFilterImpl } from "../../src/internal/types/cc-stats/ag-filter-impl";
 import { ContextImpl } from "../../src/internal/types/cc-stats/context-impl";
+import { PilotAbandonedCallsFilterImpl } from "../../src/internal/types/cc-stats/pil-aband-calls-filter-impl";
 import { PilotFilterImpl } from "../../src/internal/types/cc-stats/pil-filter-impl";
 import { RequesterImpl } from "../../src/internal/types/cc-stats/requester-impl";
 import { HttpResponse } from "../../src/internal/util/http-response";
@@ -30,6 +31,7 @@ import { StatsAgentAttributes } from "../../src/types/cc-stats/agent-attributes"
 import { AgentFilter } from "../../src/types/cc-stats/agent-filter";
 import { StatisticsData } from "../../src/types/cc-stats/data/stats-data";
 import { Language } from "../../src/types/cc-stats/language";
+import { StatsPilotAbandonedCallsAttributes } from "../../src/types/cc-stats/pilot-abandoned-calls-attributes";
 import { StatsPilotAttributes } from "../../src/types/cc-stats/pilot-attributes";
 import { PilotFilter } from "../../src/types/cc-stats/pilot-filter";
 import { Requester } from "../../src/types/cc-stats/requester";
@@ -394,6 +396,51 @@ describe("CallCenterStatisticsRest", () => {
             label: "new label",
             description: "new description",
             filter: { agentFilter: { numbers: ["2000"], agentAttributes: ["acdWorkTDur"] } }
+        });
+    });
+
+    describe.each([
+        {
+            name: "pilotFilter",
+            makeFilter: () => {
+                const filter = StatsFilter.createPilotFilter();
+                filter.addNumbers("3000");
+                filter.setPilotAttributes(StatsPilotAttributes.nbCallsOpen);
+                return filter;
+            },
+            attributes: ["nbCallsOpen"]
+        },
+        {
+            name: "pilotAbandonedCallFilter",
+            makeFilter: () => {
+                const filter = StatsFilter.createPilotAbandonedCallsFilter() as PilotAbandonedCallsFilterImpl;
+                filter.addNumbers("3000");
+                filter.setPilotAbandonedCallsAttributes(StatsPilotAbandonedCallsAttributes.waitingTime);
+                return filter;
+            },
+            attributes: ["waitingTime"]
+        }
+    ])("with a $name", ({ name, makeFilter, attributes }) => {
+        const expectedFilter = { [name]: { numbers: ["3000"], attributes } };
+
+        it("should send it when creating a context", async () => {
+            mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, { id: "123" }));
+
+            await service.createContext(new RequesterImpl("john doe", Language.FR, "+03"), "label", "description", makeFilter());
+
+            const [, body] = mockHttpClient.post.mock.calls[0];
+            expect(JSON.parse(body?.content).filter).toEqual(expectedFilter);
+        });
+
+        it("should send it when updating a context", async () => {
+            mockHttpClient.put.mockResolvedValue(new HttpResponse(200, null, ""));
+
+            const context = new ContextImpl("ctx01", "john doe");
+            context.filter = makeFilter();
+            expect(await service.updateContext(context)).toBe(true);
+
+            const [, body] = mockHttpClient.put.mock.calls[0];
+            expect(JSON.parse(body?.content).filter).toEqual(expectedFilter);
         });
     });
 

@@ -23,6 +23,7 @@ import { StatsContext } from '../../types/cc-stats/stats-context';
 import { StatsFilter } from '../../types/cc-stats/stats-filter';
 import { AgentFilterImpl } from '../types/cc-stats/ag-filter-impl';
 import { ContextImpl } from '../types/cc-stats/context-impl';
+import { PilotAbandonedCallsFilterImpl } from '../types/cc-stats/pil-aband-calls-filter-impl';
 import { PilotFilterImpl } from '../types/cc-stats/pil-filter-impl';
 import { RequesterImpl } from '../types/cc-stats/requester-impl';
 import { AssertUtil } from '../util/assert';
@@ -344,6 +345,9 @@ export default class CallCenterStatisticsRest extends RestService {
 
         if (filter instanceof AgentFilterImpl) {
             return { agentFilter: filter.toJson() };
+        }
+        if (filter instanceof PilotAbandonedCallsFilterImpl) {
+            return { pilotAbandonedCallFilter: filter.toJson() };
         }
         return { pilotFilter: (filter as PilotFilterImpl).toJson() };
     }

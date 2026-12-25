@@ -54,6 +54,14 @@ await O2G.telephony.makeCall("1234", "5678");
 await O2G.shutdown();
 ```
 
+## What's New in 2.6.3
+
+Bug fix, no API change.
+
+- `O2G.callCenterStatistics.createContext()` and `updateContext()` now send a
+  pilot abandoned calls filter as `pilotAbandonedCallFilter` instead of
+  `pilotFilter`, and no longer throw an `Invalid filter type` error.
+
 ## What's New in 2.6.2
 
 Bug fixes and API additions.

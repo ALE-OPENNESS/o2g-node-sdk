@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.3] - 2026-12-25
+
+### Fixed
+
+- `CallCenterStatistics.createContext()` and `CallCenterStatistics.updateContext()` sent a `PilotAbandonedCallsFilter` as `pilotFilter`, i.e. as a regular pilot filter. It is now sent as `pilotAbandonedCallFilter`, like the C# SDK.
+- `StatsContext.filter` rejected a `PilotAbandonedCallsFilter` with an `Invalid filter type` error, which also made `createContext()` fail after the context had been created on the server.
+
 ## [2.6.2] - 2026-12-25
 
 ### Added

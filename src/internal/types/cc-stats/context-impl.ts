@@ -21,6 +21,7 @@ import { StatsContext } from '../../../types/cc-stats/stats-context';
 import { StatsFilter } from '../../../types/cc-stats/stats-filter';
 import { AgentFilterImpl } from './ag-filter-impl';
 import { StatsContextJson } from './cc-stat-types';
+import { PilotAbandonedCallsFilterImpl } from './pil-aband-calls-filter-impl';
 import { PilotFilterImpl } from './pil-filter-impl';
 
 /**
@@ -29,7 +30,7 @@ import { PilotFilterImpl } from './pil-filter-impl';
  */
 /** @internal */
 export class ContextImpl implements StatsContext {
-    /** Internal type to hold either an agent or pilot filter */
+    /** Internal type to hold an agent, pilot or pilot abandoned calls filter */
     private _filter: StatsFilter | null = null;
 
     #ctxId: string;
@@ -49,7 +50,7 @@ export class ContextImpl implements StatsContext {
 
     /**
      * Returns the filter associated with this context.
-     * @returns the agent or pilot filter
+     * @returns the agent, pilot or pilot abandoned calls filter
      */
     get filter(): StatsFilter | null {
         return this._filter;
@@ -57,13 +58,17 @@ export class ContextImpl implements StatsContext {
 
     /**
      * Sets the filter associated with this context.
-     * @param filter an AgentFilterImpl or PilotFilterImpl
+     * @param filter an AgentFilterImpl, PilotFilterImpl or PilotAbandonedCallsFilterImpl
      */
     set filter(filter: StatsFilter) {
-        if (filter instanceof AgentFilterImpl || filter instanceof PilotFilterImpl) {
+        if (
+            filter instanceof AgentFilterImpl ||
+            filter instanceof PilotFilterImpl ||
+            filter instanceof PilotAbandonedCallsFilterImpl
+        ) {
             this._filter = filter;
         } else {
-            throw new Error('Invalid filter type; must be AgentFilterImpl or PilotFilterImpl');
+            throw new Error('Invalid filter type; must be AgentFilterImpl, PilotFilterImpl or PilotAbandonedCallsFilterImpl');
         }
     }
 
