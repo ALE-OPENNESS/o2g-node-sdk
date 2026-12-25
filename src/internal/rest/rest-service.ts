@@ -50,9 +50,14 @@ export class RestService {
                 // The Content-Disposition header is server-controlled. Keep only the
                 // base name so a malicious/spoofed server cannot inject path traversal
                 // sequences (e.g. "../../etc/x") and force a write outside the temp dir.
-                const decoded = decodeURIComponent(match[1]);
+                let decoded: string;
+                try {
+                    decoded = decodeURIComponent(match[1]);
+                } catch {
+                    return null;
+                }
                 const baseName = path.basename(decoded.replace(/\\/g, '/'));
-                return baseName ? baseName : null;
+                return baseName && baseName !== '.' && baseName !== '..' ? baseName : null;
             }
         }
         return null;
@@ -67,17 +72,17 @@ export class RestService {
             if (httpResponse.response instanceof ArrayBuffer) {
                 let downloadedFile = filePath;
                 if (downloadedFile == null) {
-                    let filename: string | null = this.getFilename(httpResponse);
-                    if (filename) {
-                        downloadedFile = path.join(FileUtil.getTempFolder(), filename);
-                    } else {
-                        downloadedFile = path.join(FileUtil.getTempFolder(), FileUtil.getRandomFilename(extension));
-                    }
+                    const filename = this.getFilename(httpResponse) ?? FileUtil.getRandomFilename(extension);
+                    downloadedFile = path.join(await fs.mkdtemp(path.join(FileUtil.getTempFolder(), 'o2g-')), filename);
                 }
 
                 try {
                     const buffer: ArrayBuffer = httpResponse.response;
-                    await fs.writeFile(downloadedFile, Buffer.from(buffer));
+                    await fs.writeFile(
+                        downloadedFile,
+                        Buffer.from(buffer),
+                        filePath == null ? { mode: 0o600, flag: 'wx' } : undefined
+                    );
 
                     return downloadedFile;
                 } catch (error) {

@@ -122,6 +122,7 @@ export namespace Call {
         #dropParticipant?: boolean;
         #muteParticipant?: boolean;
         #holdParticipant?: boolean;
+        #redirectToDVA?: boolean;
 
         /**
          * @internal
@@ -149,7 +150,8 @@ export namespace Call {
             resumeRecord?: boolean,
             dropParticipant?: boolean,
             muteParticipant?: boolean,
-            holdParticipant?: boolean
+            holdParticipant?: boolean,
+            redirectToDVA?: boolean
         ) {
             this.#addDevice = addDevice;
             this.#addParticipant = addParticipant;
@@ -174,6 +176,7 @@ export namespace Call {
             this.#dropParticipant = dropParticipant;
             this.#muteParticipant = muteParticipant;
             this.#holdParticipant = holdParticipant;
+            this.#redirectToDVA = redirectToDVA;
         }
 
         /** Whether a device can be added to this call. */
@@ -224,6 +227,11 @@ export namespace Call {
         /** Whether this call can be redirected to voicemail. */
         get canRedirectToVoiceMail(): boolean {
             return this.#redirectToVoiceMail ?? false;
+        }
+
+        /** Whether this call can be redirected to DVA. */
+        get canRedirectToDVA(): boolean {
+            return this.#redirectToDVA ?? false;
         }
 
         /** Whether this call can overflow to voicemail. */
@@ -320,7 +328,8 @@ export namespace Call {
                 json.resumeRecord,
                 json.dropParticipant,
                 json.muteParticipant,
-                json.holdParticipant
+                json.holdParticipant,
+                json.redirectToDVA
             );
         }
     }

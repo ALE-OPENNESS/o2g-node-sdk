@@ -54,6 +54,45 @@ await O2G.telephony.makeCall("1234", "5678");
 await O2G.shutdown();
 ```
 
+## What's New in 2.6.2
+
+Bug fixes and API additions.
+
+> **Upgrading:** if you pass `loginName` to `makePrivateCall()` or `makeBusinessCall()`,
+> add the new `autoAnswer` argument before it (`null` keeps the previous behavior):
+> `makeBusinessCall(deviceId, callee, businessCode, null, loginName)`.
+
+**Added**
+
+- `O2G.callCenterStatistics.updateContext(context)` saves the changes made to an
+  existing statistics context (label, description, filter).
+- `O2G.telephony.makePrivateCall()` / `makeBusinessCall()` accept an optional
+  `autoAnswer` parameter, placed before `loginName`.
+- `O2G.isAdmin` and `O2G.account` describe the current session:
+
+  ```typescript
+  if (O2G.account.goingToExpire) {
+      console.warn(`The password of ${O2G.account.loginName} is about to expire`);
+  }
+  ```
+
+- `canRedirectToDVA` in the call capabilities.
+
+**Fixed**
+
+- `O2G.routing.deactivateRemoteExtension()` now really deactivates the remote
+  extension; it previously sent the same request as the activation.
+- `O2G.callCenterAgent.enter()` / `exit()` now call the `enterPG` / `exitPG` resources.
+- `O2G.callCenterManagement.addNormalTransition()` / `addExceptionTransition()` now
+  post to the `transitions` resource of the calendar.
+- `O2G.telephony.park(callRef)` can be called without a target: the call is parked
+  on the current device instead of throwing an exception.
+- Security and robustness improvements. Upgrading is recommended for all users.
+
+See the [CHANGELOG](CHANGELOG.md) for details.
+
+---
+
 ## What's New in 2.6.1
 
 Security maintenance release — no API change.

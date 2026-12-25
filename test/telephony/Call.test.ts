@@ -54,7 +54,8 @@ describe('Call', () => {
         const jsonString = `{
             "addDevice": true,
             "transfer": true,
-            "merge": false
+            "merge": false,
+            "redirectToDVA": true
         }`;
 
         const capabilities = Call.CallCapabilities.fromJson(JSON.parse(jsonString));
@@ -63,5 +64,7 @@ describe('Call', () => {
         expect(capabilities.canTransfer).toBe(true);
         expect(capabilities.canMerge).toBe(false);
         expect(capabilities.canAddParticipant).toBe(false); // default
+        expect(capabilities.canRedirectToDVA).toBe(true);
+        expect(Call.CallCapabilities.fromJson({} as any).canRedirectToDVA).toBe(false);
     });
 });

@@ -246,6 +246,21 @@ export class CallCenterStatistics {
     }
 
     /**
+     * Saves the changes made to the specified statistics context.
+     * <p>
+     * The label, the description and the filter can be updated. The context must have a
+     * filter.
+     *
+     * @param context the context with the updated values to apply
+     * @returns `true` if the context was successfully updated; `false` if an error occurred or
+     *          the update could not be applied
+     * @see createContext
+     */
+    async updateContext(context: StatsContext): Promise<boolean> {
+        return this.#ccStatisticsRest.updateContext(context);
+    }
+
+    /**
      * Deletes the specified statistics context.
      *
      * @param context the context to delete

@@ -286,7 +286,7 @@ export default class RoutingRest extends RestService {
                     destinations: [
                         {
                             type: 'MOBILE',
-                            selected: true,
+                            selected: active,
                         },
                     ],
                 },

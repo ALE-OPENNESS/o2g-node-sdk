@@ -42,6 +42,7 @@ import { OnChannelInformation } from '../types/events/events';
 import { CallCenterRealtime } from '../services/o2g-cc-rt';
 import { ServiceFactory } from './service-factory';
 import { Session } from './session';
+import { Account } from '../types/common/account';
 import { ServiceEndPoint } from './service-end-point';
 import { CallCenterStatistics } from '../services/o2g-cc-stat';
 import { ObjectsContainer, TYPES } from './util/injection-container';
@@ -50,6 +51,7 @@ import { DefaultSessionMonitoringPolicy, SessionMonitoringPolicy, BehaviorAction
 import { Host, O2GServers } from '../o2g-servers';
 import { TlsOptions } from '../tls-options';
 import HttpClient from './util/http-client';
+import { CredentialsRejectedError } from './rest/authentication-rest';
 import { Agent } from 'undici';
 
 // ── Event name constants ──────────────────────────────────────────────────────
@@ -99,6 +101,9 @@ export default class Application extends EventEmitter {
     // Guard against concurrent recovery attempts
     #recovering = false;
 
+    #closed = false;
+    #wakeUp: (() => void) | null = null;
+
     static readonly O2G_ONCHANNEL_INFORMATION = 'OnChannelInformation';
     private static _logger = Logger.create('Application');
 
@@ -137,6 +142,19 @@ export default class Application extends EventEmitter {
         return this.#currentHost;
     }
 
+    get isAdmin(): boolean {
+        return this.#openedSession().isAdmin;
+    }
+
+    get account(): Account {
+        return this.#openedSession().account;
+    }
+
+    #openedSession(): Session {
+        if (!this.#session) throw new Error('Not logged in.');
+        return this.#session;
+    }
+
     async connect(): Promise<ServiceEndPoint> {
         this.#serviceFactory = new ServiceFactory(this.#apiVersion, this.#httpClient);
         this.#serverInfo = await this.#serviceFactory.bootstrap(this.#currentHost);
@@ -159,6 +177,13 @@ export default class Application extends EventEmitter {
             try {
                 session = await this.#openSession();
             } catch (e) {
+                if (this.#closed) throw e;
+
+                if (e instanceof CredentialsRejectedError) {
+                    Application._logger.error('Initial connection aborted: credentials rejected.');
+                    throw e;
+                }
+
                 const behavior = this.#monitoringPolicy.onConnectError(
                     e instanceof Error ? e : new Error(String(e))
                 );
@@ -174,7 +199,8 @@ export default class Application extends EventEmitter {
                 Application._logger.error(
                     `Connection attempt ${attempt + 1} failed. Retrying in ${delay}ms...`
                 );
-                await sleep(delay);
+                await this.#sleep(delay);
+                if (this.#closed) throw e;
                 attempt++;
             }
         }
@@ -190,6 +216,13 @@ export default class Application extends EventEmitter {
     }
 
     async close(): Promise<void> {
+        this.#closed = true;
+        this.#wakeUp?.();
+
+        this.#login = '';
+        this.#password = '';
+        this.#subscription = null;
+
         if (this.#session) {
             await this.#session.close();
         }
@@ -223,6 +256,8 @@ export default class Application extends EventEmitter {
     // ── Recovery ──────────────────────────────────────────────────────────
 
     async #onSessionLost(reason: string): Promise<void> {
+        if (this.#closed) return;
+
         if (this.#recovering) {
             Application._logger.debug(
                 `Session lost signal ignored (recovery already in progress): ${reason}`
@@ -237,12 +272,13 @@ export default class Application extends EventEmitter {
         let attempt = 0;
         let recovered = false;
 
-        while (!recovered) {
+        while (!recovered && !this.#closed) {
             this.#checkFailover();
 
             const delay = getBackoffDelay(attempt);
             Application._logger.debug(`Recovery attempt ${attempt + 1} in ${delay}ms...`);
-            await sleep(delay);
+            await this.#sleep(delay);
+            if (this.#closed) break;
 
             try {
                 const session = await this.#openSession();
@@ -264,6 +300,15 @@ export default class Application extends EventEmitter {
                     this.emit(O2G_RECONNECTED);
                 }
             } catch (e) {
+                if (this.#closed) break;
+
+                if (e instanceof CredentialsRejectedError) {
+                    Application._logger.error('Recovery aborted: credentials rejected.');
+                    this.#recovering = false;
+                    this.emit(O2G_SESSION_LOST, { reason: 'credentials-rejected' });
+                    return;
+                }
+
                 Application._logger.error(`Recovery attempt ${attempt + 1} failed:`, e);
                 attempt++;
             }
@@ -292,8 +337,23 @@ export default class Application extends EventEmitter {
         }
     }
 
+    // Resolves after the delay, or as soon as the application is closed.
+    #sleep(ms: number): Promise<void> {
+        return new Promise((resolve) => {
+            const done = () => {
+                clearTimeout(timer);
+                this.#wakeUp = null;
+                resolve();
+            };
+            const timer = setTimeout(done, ms);
+            this.#wakeUp = done;
+        });
+    }
+
     async #openSession(): Promise<Session> {
         const serviceEndPoint: ServiceEndPoint = await this.connect();
+        if (this.#closed) throw new Error('Application is closed.');
+
         const session = await serviceEndPoint.openSession(
             this.#login,
             this.#password,
@@ -302,6 +362,12 @@ export default class Application extends EventEmitter {
             this.#monitoringPolicy,
             this.#agent
         );
+
+        if (this.#closed) {
+            // shutdown() was called while the session was being opened
+            await session.close();
+            throw new Error('Application is closed.');
+        }
 
         session.setOnSessionLost((reason) => {
             this.#onSessionLost(reason);
@@ -330,10 +396,4 @@ export default class Application extends EventEmitter {
     getPbxManagementService(): PbxManagement { return this.#session.getPbxManagementService(); }
     getPhoneSetProgrammingService(): PhoneSetProgramming { return this.#session.getPhoneSetProgrammingService(); }
     getMessagingService(): Messaging { return this.#session.getMessagingService(); }
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
 }

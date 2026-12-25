@@ -3,7 +3,8 @@ const path = require('path');
 module.exports = {
   entry: './src/o2g-node-sdk.ts',
   target: 'node', 
-  mode: 'development',
+  mode: 'production',
+  optimization: { minimize: false },
 
   output: {
     path: path.resolve(__dirname, 'dist'),
@@ -40,6 +41,8 @@ module.exports = {
     'reflect-metadata': 'commonjs reflect-metadata',
     'uuid': 'commonjs uuid',
     'inversify': 'commonjs inversify',
+    'undici': 'commonjs undici',
+    'adm-zip': 'commonjs adm-zip',
   },
 
   devtool: 'source-map', // Enable source maps for debugging

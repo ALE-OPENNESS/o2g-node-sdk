@@ -21,10 +21,34 @@
 export default class UtilUri {
     static ensureHttps(uri: string): string {
         if (!uri) return uri;
-        return uri.startsWith('http:') ? 'https:' + uri.slice(5) : uri;
+        if (!/^http:/i.test(uri)) return uri;
+        // An explicit port 80 only makes sense for http: use the https default instead.
+        return 'https:' + uri.slice(5).replace(/^(\/\/[^/?#]*):80(?=[/?#]|$)/, '$1');
+    }
+
+    /**
+     * Encodes the characters that would end the path of a URL in a hierarchical
+     * identifier (e.g. "Subscribers/31000"), leaving its '/' separators untouched.
+     */
+    static encodeHierarchicalPath(path: string): string {
+        return path.replace(/[?#\\]/g, encodeURIComponent);
+    }
+
+    /** Rejects the "." and ".." segments, in any form the URL parser recognizes. */
+    private static checkSegments(path: string): void {
+        const isRelative = path
+            .replace(/[\x00-\x20]/g, '')
+            .replace(/%2e/gi, '.')
+            .split(/[/\\]/)
+            .some((segment) => segment === '.' || segment === '..');
+        if (isRelative) {
+            throw new Error('InvalidArgument: "." and ".." are not valid identifiers');
+        }
     }
 
     static appendPath(uri: string, ...paths: string[]): string {
+        paths.forEach(UtilUri.checkSegments);
+
         if (!uri) return paths.join('/');
 
         // Remove trailing slash from uri if present

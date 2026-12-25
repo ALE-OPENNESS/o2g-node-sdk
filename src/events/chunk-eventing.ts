@@ -23,6 +23,13 @@ import { BehaviorAction, SessionMonitoringPolicy } from '../session-monitoring-p
 import { Logger } from '../internal/util/logger';
 import { LogLevel } from '../log-level';
 import { Agent } from 'undici';
+import UtilUri from '../internal/util/util-uri';
+
+// Maximum number of characters buffered while waiting for the end of an event
+const MAX_EVENT_LENGTH = 16 * 1024 * 1024;
+
+// A stream closed sooner than this is reopened after a delay instead of immediately
+const SHORT_STREAM_MS = 1_000;
 
 /** @internal */
 export default class ChunkEventing {
@@ -35,6 +42,7 @@ export default class ChunkEventing {
     #onSessionLost: (reason: string) => void;
     #isRunning = false;
     #reconnectScheduled = false;
+    #reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     #chunkEstablished = false;
 
     // Tracks consecutive network-level errors to allow policy escalation
@@ -83,7 +91,7 @@ export default class ChunkEventing {
 
         try {
             if (this.#logger.isLevelEnabled(LogLevel.DEBUG)) {
-                this.#logger.debug(`ChunkEventing: fetch ${this.#uri}`);
+                this.#logger.debug(`ChunkEventing: fetch ${UtilUri.getBaseUri(this.#uri)}`);
             }
 
             const response = await fetch(this.#uri, fetchOptions);
@@ -96,6 +104,13 @@ export default class ChunkEventing {
                 if (!this.#chunkEstablished) {
                     this.#monitoringPolicy.onChunkFatalError(response.status);
                 }
+                this.#onSessionLost('chunk-http-error');
+                return;
+            }
+
+            if (response.redirected && !response.url.startsWith('https:')) {
+                this.#logger.error('ChunkEventing: Redirected to an unsupported protocol.');
+                await response.body?.cancel();
                 this.#onSessionLost('chunk-http-error');
                 return;
             }
@@ -119,6 +134,8 @@ export default class ChunkEventing {
             const reader = response.body.getReader();
             let buffer = '';
             let streamBroken = false;
+            let overflow: Error | undefined;
+            const openedAt = Date.now();
 
             try {
                 while (true) {
@@ -140,12 +157,18 @@ export default class ChunkEventing {
                             } catch (e) {
                                 this.#monitoringPolicy.onEventError(e as Error);
                                 this.#logger.error(
-                                    'ChunkEventing: Failed to parse line: {} => error={}',
-                                    line,
+                                    'ChunkEventing: Failed to process event: error={}',
                                     e
                                 );
                             }
                         }
+                    }
+
+                    if (buffer.length > MAX_EVENT_LENGTH) {
+                        overflow = new Error('ChunkEventing: event too large');
+                        buffer = '';
+                        await reader.cancel();
+                        break;
                     }
 
                     if (done) {
@@ -173,16 +196,22 @@ export default class ChunkEventing {
                 reader.releaseLock();
             }
 
-            if (streamBroken) {
+            const delay = Date.now() - openedAt < SHORT_STREAM_MS ? SHORT_STREAM_MS : 0;
+
+            if (overflow) {
+                this.#logger.error(overflow.message);
+                this.#scheduleReconnect(overflow);
+            }
+            else if (streamBroken) {
                 // Treat stream break as a clean server-side close — reconnect immediately
                 // without consulting policy or incrementing error counter
                 this.#consecutiveErrors = 0;
-                this.#scheduleReconnect();
+                this.#scheduleReconnect(undefined, delay);
             } 
             else if (!signal.aborted) {
                 this.#consecutiveErrors = 0;
                 this.#logger.info('ChunkEventing: Server closed chunk — reconnecting...');
-                this.#scheduleReconnect();
+                this.#scheduleReconnect(undefined, delay);
             }
 
         } catch (error: any) {
@@ -203,10 +232,11 @@ export default class ChunkEventing {
             this.#abortController.abort();
             this.#logger.debug('ChunkEventing: Streaming stopped.');
         }
+        clearTimeout(this.#reconnectTimer);
         this.#reconnectScheduled = false;
     }
 
-    #scheduleReconnect(error?: Error): void {
+    #scheduleReconnect(error?: Error, cleanDelay: number = 0): void {
         if (this.#reconnectScheduled) return;
 
         if (error) {
@@ -227,7 +257,7 @@ export default class ChunkEventing {
             this.#reconnectScheduled = true;
             this.#logger.debug(`ChunkEventing: Reconnecting in ${delay}ms...`);
 
-            setTimeout(() => {
+            this.#reconnectTimer = setTimeout(() => {
                 this.#reconnectScheduled = false;
                 this.start().catch((err) => {
                     this.#logger.error('ChunkEventing: Reconnection failed:', err);
@@ -235,17 +265,17 @@ export default class ChunkEventing {
                 });
             }, delay);
         } else {
-            // Clean stream end — reconnect immediately
+            // Clean stream end — reconnect immediately, unless it was closed at once
             this.#reconnectScheduled = true;
             this.#logger.debug('ChunkEventing: Stream ended cleanly, reconnecting...');
 
-            setTimeout(() => {
+            this.#reconnectTimer = setTimeout(() => {
                 this.#reconnectScheduled = false;
                 this.start().catch((err) => {
                     this.#logger.error('ChunkEventing: Reconnection failed:', err);
                     this.#scheduleReconnect(err);
                 });
-            }, 0);
+            }, cleanDelay);
         }
     }
 }

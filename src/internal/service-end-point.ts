@@ -21,6 +21,7 @@ import { Logger } from './util/logger';
 import { AssertUtil } from './util/assert';
 import { O2GAuthenticateResult, ServerInfo, SessionInfo } from './types/common/common-types';
 import { ServiceFactory } from './service-factory';
+import { Account } from '../types/common/account';
 import { Session } from './session';
 import { SupervisedAccount } from '../supervised-account';
 import SessionsRest from './rest/sessions-rest';
@@ -54,7 +55,10 @@ export class ServiceEndPoint {
         this.#logger.debug(`OpenSession -> Authenticate user ${login}`);
 
         const authenticationService = this.#serviceFactory.getAuthenticationService();
-        const authenticationResult: O2GAuthenticateResult = await authenticationService.authenticate(login, password);
+        const authenticationResult: O2GAuthenticateResult | null = await authenticationService.authenticate(login, password);
+        if (!authenticationResult) {
+            throw new Error('Unable to authenticate');
+        }
 
         this.#logger.info('Authentication done.');
 
@@ -67,7 +71,8 @@ export class ServiceEndPoint {
         if (sessionInfo) {
             this.#logger.debug('Session opened: TimeToLive = {}', sessionInfo.timeToLive);
             this.#serviceFactory.setServices(sessionInfo);
-            return new Session(this.#serviceFactory, sessionInfo, login, monitoringPolicy, agent);
+            const account = new Account(login, authenticationResult.loginName, authenticationResult.expired);
+            return new Session(this.#serviceFactory, sessionInfo, account, monitoringPolicy, agent);
         } 
         else {
             await sessionsService.close();

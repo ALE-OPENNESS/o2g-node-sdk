@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.2] - 2026-12-25
+
+### Added
+
+- `CallCenterStatistics.updateContext(context)` saves the changes made to the label, description or filter of an existing statistics context.
+- `Telephony.makePrivateCall()` and `Telephony.makeBusinessCall()` accept an optional `autoAnswer` parameter. When it is omitted or `null`, the field is not sent.
+- `O2G.isAdmin` indicates whether the current session has been opened by an administrator.
+- `O2G.account` returns the new `Account` type: `loginName`, `o2gUserLoginName` (`oxeXXXXX`) and `goingToExpire` (password about to expire).
+- `Call.CallCapabilities.canRedirectToDVA`.
+
+### Changed
+
+- **Breaking:** in `Telephony.makePrivateCall()` and `Telephony.makeBusinessCall()`, the new `autoAnswer` parameter is placed before `loginName`, which remains the last parameter. Calls that pass `loginName` must be updated, e.g. `makeBusinessCall(deviceId, callee, businessCode, null, loginName)`.
+- `CallCenterAgent.setPause()` explicitly declares its `Promise<boolean>` return type. No behavior change.
+
+### Fixed
+
+- `Routing.deactivateRemoteExtension()` sent `selected: true`, i.e. the same request as `activateRemoteExtension()`, so the remote extension was never deactivated. It now sends `selected: false`.
+- `CallCenterAgent.enter()` and `CallCenterAgent.exit()` called `/enter` and `/exit`; they now call `/enterPG` and `/exitPG`, like the Java and C# SDKs.
+- `CallCenterManagement.addNormalTransition()` and `CallCenterManagement.addExceptionTransition()` omitted the trailing `/transitions` path segment in the request URL.
+- `Telephony.park()` threw an exception when `parkTo` was omitted or `null`, although the parameter is documented as optional. The call is now parked on the current device.
+
+### Security
+
+- Security and robustness improvements. Upgrading is recommended for all users.
+
 ## [2.6.1] - 2026-11-03
 
 ### Security

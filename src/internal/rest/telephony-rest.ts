@@ -224,9 +224,10 @@ export default class TelephonyRest extends RestService {
         callee: string,
         pin: string,
         secretCode: string | null,
+        autoAnswer: boolean | null,
         loginName: string | null
     ): Promise<boolean> {
-        this.#logger.info(`makePrivateCall deviceId={}, callee={}, loginName={}`, deviceId, callee, loginName);
+        this.#logger.info(`makePrivateCall deviceId={}, callee={}, autoAnswer={}, loginName={}`, deviceId, callee, autoAnswer, loginName);
 
         let uriPost = UtilUri.appendPath(this._uri, 'calls');
         if (loginName) {
@@ -240,8 +241,11 @@ export default class TelephonyRest extends RestService {
         if (secretCode) {
             req.secretCode = secretCode;
         }
+        if (autoAnswer !== null) {
+            req.autoAnswer = autoAnswer;
+        }
         const _json = JSON.stringify(req);
-        this.#logger.debug(`makePrivateCall request={}`, _json);
+        this.#logger.debug(`makePrivateCall request={}`, JSON.stringify({ ...req, pin: '***', secretCode: secretCode ? '***' : undefined }));
 
         let httpResponse = await this._httpClient.post(uriPost, new HttpContent(_json));
         return httpResponse.isSuccessStatusCode();
@@ -251,21 +255,24 @@ export default class TelephonyRest extends RestService {
         deviceId: string,
         callee: string,
         businessCode: string,
+        autoAnswer: boolean | null,
         loginName: string | null
     ): Promise<boolean> {
-        this.#logger.info(`makeBusinessCall deviceId={}, callee={}, businessCode={}, loginName={}`, deviceId, callee, businessCode, loginName);
+        this.#logger.info(`makeBusinessCall deviceId={}, callee={}, autoAnswer={}, loginName={}`, deviceId, callee, autoAnswer, loginName);
 
         let uriPost = UtilUri.appendPath(this._uri, 'calls');
         if (loginName) {
             uriPost = UtilUri.appendQuery(uriPost, 'loginName', loginName);
         }
 
-        const _json = JSON.stringify({
+        const req = {
             deviceId: AssertUtil.notNullOrEmpty(deviceId, 'deviceId'),
             callee: AssertUtil.notNullOrEmpty(callee, 'callee'),
             businessCode: AssertUtil.notNullOrEmpty(businessCode, 'businessCode'),
-        });
-        this.#logger.debug(`makeBusinessCall request={}`, _json);
+            ...(autoAnswer !== null && { autoAnswer }),
+        };
+        const _json = JSON.stringify(req);
+        this.#logger.debug(`makeBusinessCall request={}`, JSON.stringify({ ...req, businessCode: '***' }));
 
         let httpResponse = await this._httpClient.post(uriPost, new HttpContent(_json));
         return httpResponse.isSuccessStatusCode();
@@ -603,9 +610,8 @@ export default class TelephonyRest extends RestService {
             uriPost = UtilUri.appendQuery(uriPost, 'loginName', loginName);
         }
 
-        const _json = JSON.stringify({
-            parkTo: AssertUtil.notNullOrEmpty(parkTo, 'parkTo'),
-        });
+        // Without a target, the call is parked on the current device: parkTo is left out of the request.
+        const _json = JSON.stringify(parkTo ? { parkTo: parkTo } : {});
         this.#logger.debug(`park request={}`, _json);
 
         const httpResponse = await this._httpClient.post(uriPost, new HttpContent(_json));

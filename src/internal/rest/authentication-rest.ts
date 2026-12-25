@@ -21,6 +21,17 @@ import { O2GAuthenticateResult } from '../types/common/common-types';
 import { IHttpClient } from '../util/IHttpClient';
 import { RestService } from './rest-service';
 
+/**
+ * Thrown when the O2G server refuses the credentials.
+ * @internal
+ */
+export class CredentialsRejectedError extends Error {
+    constructor(httpStatus: number) {
+        super(`Credentials rejected by the O2G server (HTTP ${httpStatus})`);
+        this.name = 'CredentialsRejectedError';
+    }
+}
+
 /** @internal */
 export default class AuthenticationRest extends RestService {
     constructor(uri: string, httpClient: IHttpClient) {
@@ -33,6 +44,11 @@ export default class AuthenticationRest extends RestService {
         let additionalHeaders: Record<string, string> = {};
         additionalHeaders['Authorization'] = `Basic ${basicAuth}`;
 
-        return this.getResult<O2GAuthenticateResult>(await this._httpClient.get(this._uri, 'json', additionalHeaders));
+        const httpResponse = await this._httpClient.get(this._uri, 'json', additionalHeaders);
+        if (httpResponse.code === 401 || httpResponse.code === 403) {
+            throw new CredentialsRejectedError(httpResponse.code);
+        }
+
+        return this.getResult<O2GAuthenticateResult>(httpResponse);
     }
 }

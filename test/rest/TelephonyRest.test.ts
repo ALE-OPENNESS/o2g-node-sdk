@@ -257,7 +257,7 @@ describe('TelephonyRest Full Suite', () => {
 
         mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
 
-        const result = await service.makePrivateCall("13000", "13002", '1234', "2345", 'john');
+        const result = await service.makePrivateCall("13000", "13002", '1234', "2345", null, 'john');
 
         const [url, body] = mockHttpClient.post.mock.calls[0];
         expect(url).toBe(`${baseUri}/calls?loginName=john`);
@@ -270,6 +270,22 @@ describe('TelephonyRest Full Suite', () => {
         expect(result).toBe(true);
     });
 
+    it.each([true, false])('makePrivateCall and makeBusinessCall should send autoAnswer=%s when given', async (autoAnswer) => {
+
+        mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
+
+        await service.makePrivateCall("13000", "13002", '1234', null, autoAnswer, 'john');
+        await service.makeBusinessCall("3001", "3005", "CodeAAA", autoAnswer, 'john');
+
+        mockHttpClient.post.mock.calls.forEach(([url]) => expect(url).toBe(`${baseUri}/calls?loginName=john`));
+
+        const bodies = mockHttpClient.post.mock.calls.map(([, body]) => JSON.parse((body as HttpContent).content));
+        expect(bodies).toEqual([
+            { deviceId: "13000", callee: "13002", pin: '1234', autoAnswer },
+            { deviceId: "3001", callee: "3005", businessCode: "CodeAAA", autoAnswer }
+        ]);
+    });
+
     // ----------------------------
     // makeBusinessCall
     // ----------------------------
@@ -277,7 +293,7 @@ describe('TelephonyRest Full Suite', () => {
 
         mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
 
-        const result = await service.makeBusinessCall("3001", "3005", "CodeAAA", 'john');
+        const result = await service.makeBusinessCall("3001", "3005", "CodeAAA", null, 'john');
 
         expect(mockHttpClient.post).toHaveBeenCalled();
 
@@ -729,6 +745,19 @@ describe('TelephonyRest Full Suite', () => {
         expect(mockHttpClient.post).toHaveBeenCalledWith(
             `${baseUri}/calls/11111aaaaa/park?loginName=oxe1000`,
             new HttpContent(JSON.stringify({ parkTo: "23000" }))
+        );
+
+        expect(result).toBe(true);
+    });
+
+    it('park without parkTo should park on the current device', async () => {
+        mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
+
+        const result = await service.park('11111aaaaa', null, null);
+
+        expect(mockHttpClient.post).toHaveBeenCalledWith(
+            `${baseUri}/calls/11111aaaaa/park`,
+            new HttpContent('{}')
         );
 
         expect(result).toBe(true);

@@ -37,6 +37,7 @@ import { IEventSink } from '../events/event-dispatcher';
 import { UsersManagement } from '../services/o2g-users-mngt';
 import { Logger } from './util/logger';
 import { AssertUtil } from './util/assert';
+import UtilUri from './util/util-uri';
 import { CallCenterManagement } from '../services/o2g-cc-mngt';
 import { SessionInfo, SubscriptionResult } from './types/common/common-types';
 import { CallCenterRealtime } from '../services/o2g-cc-rt';
@@ -45,6 +46,7 @@ import { CallCenterStatistics } from '../services/o2g-cc-stat';
 import { ObjectsContainer, TYPES } from './util/injection-container';
 import { EventDispatcher } from '../types/events/events';
 import { BehaviorAction, SessionMonitoringPolicy } from '../session-monitoring-policy';
+import { Account } from '../types/common/account';
 import { Agent } from 'undici';
 
 
@@ -52,26 +54,27 @@ import { Agent } from 'undici';
 export class Session {
     #serviceFactory: ServiceFactory;
     #sessionInfo: SessionInfo;
-    #loginName!: string;
+    #account: Account;
     #keepAliveID: ReturnType<typeof setTimeout> | undefined;
     #subscriptionId!: string;
     #chunkEventing!: ChunkEventing;
     #monitoringPolicy: SessionMonitoringPolicy;
     #onSessionLostCallback: ((reason: string) => void) | undefined;
     #agent: Agent | undefined;
+    #closed = false;
 
     #logger = Logger.create('Session');
 
     constructor(
         serviceFactory: ServiceFactory,
         sessionInfo: SessionInfo,
-        login: string,
+        account: Account,
         monitoringPolicy: SessionMonitoringPolicy,
         agent?: Agent
     ) {
         this.#serviceFactory = serviceFactory;
         this.#sessionInfo = sessionInfo;
-        this.#loginName = login;
+        this.#account = account;
         this.#monitoringPolicy = monitoringPolicy;
         this.#agent = agent;
 
@@ -85,6 +88,14 @@ export class Session {
      */
     setOnSessionLost(callback: (reason: string) => void): void {
         this.#onSessionLostCallback = callback;
+    }
+
+    get isAdmin(): boolean {
+        return this.#sessionInfo.admin ?? false;
+    }
+
+    get account(): Account {
+        return this.#account;
     }
 
     // ── Service getters ───────────────────────────────────────────────────
@@ -214,6 +225,7 @@ export class Session {
         try {
             const sessionService = this.#serviceFactory.getSessionsService();
             const ok = await sessionService.keepAlive();
+            if (this.#closed) return;
 
             if (ok) {
                 this.#logger.debug('Keep-alive acknowledged.');
@@ -226,6 +238,8 @@ export class Session {
                 this.#onSessionLost('keepalive-rejected');
             }
         } catch (e) {
+            if (this.#closed) return;
+
             // Network-level failure — consult policy
             this.#logger.error('Keep-alive network error:', e);
             const behavior = this.#monitoringPolicy.onKeepAliveError(e as Error);
@@ -246,6 +260,8 @@ export class Session {
     // ── Session lost ──────────────────────────────────────────────────────
 
     #onSessionLost(reason: string): void {
+        if (this.#closed) return;
+
         this.#logger.error(`Session lost: ${reason}`);
 
         // Stop keep-alive to prevent further attempts
@@ -266,6 +282,8 @@ export class Session {
     // ── Lifecycle ─────────────────────────────────────────────────────────
 
     async close(): Promise<void> {
+        this.#closed = true;
+
         if (this.#keepAliveID) {
             clearTimeout(this.#keepAliveID);
             this.#keepAliveID = undefined;
@@ -310,10 +328,11 @@ export class Session {
         } else {
             this.#logger.info('Start eventing on chunk mode.');
 
-            const pollingUrl =
+            const pollingUrl = UtilUri.ensureHttps(
                 this.#serviceFactory.accessMode === AccessMode.Private
                     ? subscriptionResult.privatePollingUrl
-                    : subscriptionResult.publicPollingUrl;
+                    : subscriptionResult.publicPollingUrl
+            );
 
             const eventSink = ObjectsContainer.get<IEventSink>(TYPES.EventSink);
 

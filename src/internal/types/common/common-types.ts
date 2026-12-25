@@ -26,6 +26,8 @@ export type O2GAuthenticateResult = {
     credential: string;
     internalUrl: string;
     publicUrl: string;
+    loginName?: string;
+    expired?: boolean;
 };
 /** @internal */
 export type Version = {

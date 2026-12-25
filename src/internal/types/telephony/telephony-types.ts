@@ -205,6 +205,11 @@ export type CallCapabilitiesJson = {
     redirectToVoiceMail: boolean;
 
     /**
+     * Whether this call can be redirected to DVA.
+     */
+    redirectToDVA?: boolean;
+
+    /**
      * Whether this call can overflow on voice mail.
      */
     overflowToVoiceMail: boolean;

@@ -164,7 +164,7 @@ describe("CallCenterManagementRest", () => {
             const result = await rest.addExceptionTransition(1, "10001", new Date(2026, 1, 28), transition);
 
             expect(mockHttpClient.post).toHaveBeenCalledWith(
-                `${baseUri}/1/pilots/10001/calendar/exception/20260228`,
+                `${baseUri}/1/pilots/10001/calendar/exception/20260228/transitions`,
                 new HttpContent(JSON.stringify(
                     { 
                         time: "12:00", 
@@ -241,7 +241,7 @@ describe("CallCenterManagementRest", () => {
             const result = await rest.addNormalTransition(1, "10001", DayOfWeek.MONDAY, transition);
 
             expect(mockHttpClient.post).toHaveBeenCalledWith(
-                `${baseUri}/1/pilots/10001/calendar/normal/monday`,
+                `${baseUri}/1/pilots/10001/calendar/normal/monday/transitions`,
                 new HttpContent(JSON.stringify(
                     { 
                         time: "12:00", 

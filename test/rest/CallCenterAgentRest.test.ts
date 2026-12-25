@@ -285,7 +285,7 @@ describe("CallCenterAgentRest", () => {
 
         expect(result).toBe(true);
         expect(mockHttpClient.post).toHaveBeenCalledWith(
-            "/ccagents/enter?loginName=user1",
+            "/ccagents/enterPG?loginName=user1",
             expect.objectContaining({
                 content: JSON.stringify({ pgGroupNumber: "20000" })
             })
@@ -310,7 +310,7 @@ describe("CallCenterAgentRest", () => {
 
         expect(result).toBe(true);
         expect(mockHttpClient.post).toHaveBeenCalledWith(
-            "/ccagents/exit?loginName=user1",
+            "/ccagents/exitPG?loginName=user1",
             expect.objectContaining({
                 content: JSON.stringify({ pgGroupNumber: "30000" })
             })

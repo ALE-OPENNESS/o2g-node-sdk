@@ -31,15 +31,21 @@ enum HttpMethod {
     DELETE = 'DELETE',
 }
 
+// fetch-cookie follows redirections itself and calls this function for each hop.
+const httpsFetch: typeof fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input.toString());
+    if (url.protocol !== 'https:') {
+        throw new Error(`Unsupported protocol: ${url.protocol}`);
+    }
+    return fetch(input, init);
+};
+
 /** @internal */
 export default class HttpClient implements IHttpClient {
-    static DUMP_COOKIES: boolean = false;
-
-    readonly #cookieJar: CookieJar;
     readonly #fetchFunction: typeof fetch;
 
     constructor(agent?: Agent) {
-        this.#cookieJar = new CookieJar();
+        const cookieJar = new CookieJar();
 
         if (agent) {
             // Node.js 18+ global fetch is undici-based. Application supplies a
@@ -51,22 +57,14 @@ export default class HttpClient implements IHttpClient {
                 input: RequestInfo | URL,
                 init?: RequestInit
             ): Promise<Response> =>
-                (fetch as (i: RequestInfo | URL, init?: object) => Promise<Response>)(
+                (httpsFetch as (i: RequestInfo | URL, init?: object) => Promise<Response>)(
                     input,
                     { ...(init ?? {}), dispatcher: agent }
                 );
-            this.#fetchFunction = fetchCookie(fetchWithTls as typeof fetch, this.#cookieJar);
+            this.#fetchFunction = fetchCookie(fetchWithTls as typeof fetch, cookieJar);
         } else {
-            this.#fetchFunction = fetchCookie(fetch, this.#cookieJar);
+            this.#fetchFunction = fetchCookie(httpsFetch, cookieJar);
         }
-    }
-
-    private async printCookies(url: string) {
-        const cookies = await this.#cookieJar.getCookies(url);
-        console.log('Cookies for', url);
-        cookies.forEach((cookie) => {
-            console.log(`- ${cookie.key}=${cookie.value}`);
-        });
     }
 
     private async sendRequest(
@@ -94,15 +92,12 @@ export default class HttpClient implements IHttpClient {
         }
 
         try {
-            if (HttpClient.DUMP_COOKIES) {
-                await this.printCookies(uri);
-            }
-
             const response = await this.#fetchFunction(uri, fetchOptions);
             let data: any;
             switch (responseType) {
                 case 'json':
-                    data = await response.json();
+                    // The body of an error response is not necessarily JSON
+                    data = response.ok ? await response.json() : await response.text();
                     break;
                 case 'text':
                     data = await response.text();

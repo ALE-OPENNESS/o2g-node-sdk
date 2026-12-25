@@ -288,6 +288,9 @@ export class Telephony extends EventEmitter {
      * @param callee     the called phone number
      * @param pin        the PIN code identifying the caller
      * @param secretCode the optional secret code used to confirm the PIN code
+     * @param autoAnswer if `true`, the callee is called immediately; if `false`,
+     *                   the user's device is called first; if omitted or
+     *                   `null`, the choice is left to the O2G server
      * @param loginName  the login name
      * @returns `true` if the operation succeeded; `false` otherwise.
      */
@@ -296,9 +299,10 @@ export class Telephony extends EventEmitter {
         callee: string,
         pin: string,
         secretCode: string | null = null,
+        autoAnswer: boolean | null = null,
         loginName: string | null = null
     ): Promise<boolean> {
-        return await this.#telephonyRest.makePrivateCall(deviceId, callee, pin, secretCode, loginName);
+        return await this.#telephonyRest.makePrivateCall(deviceId, callee, pin, secretCode, autoAnswer, loginName);
     }
 
     /**
@@ -313,6 +317,9 @@ export class Telephony extends EventEmitter {
      *                     session is opened by a user, this must be one of the user's devices
      * @param callee       the called phone number
      * @param businessCode the cost center code to charge the call to
+     * @param autoAnswer   if `true`, the callee is called immediately; if `false`,
+     *                     the user's device is called first; if omitted or
+     *                     `null`, the choice is left to the O2G server
      * @param loginName    the login name
      * @returns `true` if the operation succeeded; `false` otherwise.
      */
@@ -320,9 +327,10 @@ export class Telephony extends EventEmitter {
         deviceId: string,
         callee: string,
         businessCode: string,
+        autoAnswer: boolean | null = null,
         loginName: string | null = null
     ): Promise<boolean> {
-        return await this.#telephonyRest.makeBusinessCall(deviceId, callee, businessCode, loginName);
+        return await this.#telephonyRest.makeBusinessCall(deviceId, callee, businessCode, autoAnswer, loginName);
     }
 
     /**

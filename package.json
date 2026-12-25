@@ -1,6 +1,6 @@
 {
   "name": "o2g-node-sdk",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "A Node.js SDK for the ALE International O2G (OmniPCX OpenTouch Gateway) platform.",
   "main": "dist/o2g-node-sdk.js",
   "types": "dist/types/o2g-node-sdk.d.ts",
@@ -64,5 +64,11 @@
     "tough-cookie": "^5.1.2",
     "undici": "^7.30.1",
     "uuid": "^11.1.0"
+  },
+  "overrides": {
+    "glob": "^15.0.12",
+    "test-exclude": {
+      "minimatch": "^11.0.23"
+    }
   }
 }

@@ -185,7 +185,8 @@ export default class CallCenterManagementRest extends RestService {
             'pilots',
             encodeURIComponent(AssertUtil.notNullOrEmpty(pilotNumber, 'pilotNumber')),
             'calendar/exception',
-            formatCalendarDate(AssertUtil.notNull(dateTransition, 'dateTransition'))
+            formatCalendarDate(AssertUtil.notNull(dateTransition, 'dateTransition')),
+            'transitions'
         );
 
         const json = JSON.stringify(transition.toJson());
@@ -294,7 +295,8 @@ export default class CallCenterManagementRest extends RestService {
             'pilots',
             encodeURIComponent(AssertUtil.notNullOrEmpty(pilotNumber, 'pilotNumber')),
             'calendar/normal',
-            DayOfWeek.toJson(day)
+            DayOfWeek.toJson(day),
+            'transitions'
         );
 
         const json = JSON.stringify(transition.toJson());

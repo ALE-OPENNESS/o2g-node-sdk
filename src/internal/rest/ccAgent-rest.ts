@@ -134,7 +134,7 @@ export default class CallCenterAgentRest extends RestService {
             this.#logger.info(`enter pgNumber=${pgNumber}, loginName=${loginName}`);
         }
 
-        let uriPost = UtilUri.appendPath(this._uri, 'enter');
+        let uriPost = UtilUri.appendPath(this._uri, 'enterPG');
         if (loginName) {
             uriPost = UtilUri.appendQuery(uriPost, 'loginName', loginName);
         }
@@ -163,7 +163,7 @@ export default class CallCenterAgentRest extends RestService {
         }
 
         if (state && state.pgNumber) {
-            let uriPost = UtilUri.appendPath(this._uri, 'exit');
+            let uriPost = UtilUri.appendPath(this._uri, 'exitPG');
             if (loginName) {
                 uriPost = UtilUri.appendQuery(uriPost, 'loginName', loginName);
             }

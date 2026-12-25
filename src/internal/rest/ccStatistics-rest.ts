@@ -144,6 +144,8 @@ class StatAsyncRequest {
     }
 }
 
+const MAX_REPORT_SIZE = 512 * 1024 * 1024;
+
 const ON_ACD_STATS_PROGRESS = 'OnAcdStatsProgress';
 
 export default class CallCenterStatisticsRest extends RestService {
@@ -179,9 +181,13 @@ export default class CallCenterStatisticsRest extends RestService {
                 return null;
             }
 
+            const firstEntry = entries[0];
+            if (firstEntry.header.size > MAX_REPORT_SIZE) {
+                throw new Error(`Report too large: ${firstEntry.header.size} bytes`);
+            }
+
             fs.mkdirSync(directory, { recursive: true });
 
-            const firstEntry = entries[0];
             const fileName = firstEntry.entryName;
             const filePath = FileUtil.withTimestamp(directory, fileName);
             const fileData = firstEntry.getData();
@@ -333,6 +339,15 @@ export default class CallCenterStatisticsRest extends RestService {
         return new RequesterImpl(_json.identifier, _json.language, _json.timezone);
     }
 
+    #toFilterJson(filter: StatsFilter | null): StatsFilterJson {
+        AssertUtil.notNull(filter, 'filter');
+
+        if (filter instanceof AgentFilterImpl) {
+            return { agentFilter: filter.toJson() };
+        }
+        return { pilotFilter: (filter as PilotFilterImpl).toJson() };
+    }
+
     async createContext(
         requester: Requester,
         label: string,
@@ -350,19 +365,7 @@ export default class CallCenterStatisticsRest extends RestService {
             'ctx'
         );
 
-        AssertUtil.notNull(filter, 'filter');
-        let _filter: StatsFilterJson;
-
-        if (filter instanceof AgentFilterImpl) {
-            _filter = {
-                agentFilter: (filter as AgentFilterImpl).toJson(),
-            };
-        } 
-        else {
-            _filter = {
-                pilotFilter: (filter as PilotFilterImpl).toJson(),
-            };
-        }
+        const _filter = this.#toFilterJson(filter);
 
         const json = JSON.stringify({
             supervisorId: requester.id,
@@ -456,6 +459,30 @@ export default class CallCenterStatisticsRest extends RestService {
         }
 
         return ContextImpl.fromJson(_json);
+    }
+
+    async updateContext(context: StatsContext): Promise<boolean> {
+        if (this.#logger.isLevelEnabled(LogLevel.INFO)) {
+            this.#logger.info(`updateContext context={}`, context);
+        }
+
+        const { id, requesterId, label, description, filter } = AssertUtil.notNull(context, 'context');
+
+        const uriPut = UtilUri.appendPath(this._uri, 'scope', encodeURIComponent(requesterId), 'ctx', id);
+
+        const json = JSON.stringify({
+            supervisorId: requesterId,
+            description,
+            label,
+            filter: this.#toFilterJson(filter),
+        });
+
+        if (this.#logger.isLevelEnabled(LogLevel.DEBUG)) {
+            this.#logger.debug(`updateContext request=${json}`);
+        }
+
+        const httpResponse = await this._httpClient.put(uriPut, new HttpContent(json));
+        return httpResponse.isSuccessStatusCode();
     }
 
     async deleteContext(context: StatsContext): Promise<boolean> {

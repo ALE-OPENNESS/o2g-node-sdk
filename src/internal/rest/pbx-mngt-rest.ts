@@ -93,7 +93,7 @@ export default class PbxManagementRest extends RestService {
         if (objectName) {
             // Not URL-encoded: PBX object identifiers are hierarchical paths
             // (e.g. "Subscribers/31000") where '/' is a meaningful separator.
-            uriGet = UtilUri.appendPath(uriGet, objectName);
+            uriGet = UtilUri.appendPath(uriGet, UtilUri.encodeHierarchicalPath(objectName));
         }
 
         const _json = this.getResult<ObjectModelJson>(await this._httpClient.get(uriGet));
@@ -136,8 +136,8 @@ export default class PbxManagementRest extends RestService {
             this._uri,
             AssertUtil.positive(nodeId, 'nodeId').toString(),
             'instances',
-            AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition'),
-            AssertUtil.notNullOrEmpty(objectId, 'objectId')
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition')),
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectId, 'objectId'))
         );
 
         if (attributes) {
@@ -172,7 +172,7 @@ export default class PbxManagementRest extends RestService {
             this._uri,
             AssertUtil.positive(nodeId, 'nodeId').toString(),
             'instances',
-            AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition')
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition'))
         );
 
         if (filter) {
@@ -207,8 +207,8 @@ export default class PbxManagementRest extends RestService {
             this._uri,
             AssertUtil.positive(nodeId, 'nodeId').toString(),
             'instances',
-            AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition'),
-            AssertUtil.notNullOrEmpty(objectId, 'objectId')
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition')),
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectId, 'objectId'))
         );
 
         const o2GPbxAttributeList: Array<PbxAttributeJson> = new Array<PbxAttributeJson>();
@@ -234,7 +234,7 @@ export default class PbxManagementRest extends RestService {
             this._uri,
             AssertUtil.positive(nodeId, 'nodeId').toString(),
             'instances',
-            AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition')
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition'))
         );
 
         const o2GPbxAttributeList: Array<PbxAttributeJson> = new Array<PbxAttributeJson>();
@@ -265,8 +265,8 @@ export default class PbxManagementRest extends RestService {
             this._uri,
             AssertUtil.positive(nodeId, 'nodeId').toString(),
             'instances',
-            AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition'),
-            AssertUtil.notNullOrEmpty(objectId, 'objectId')
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectInstanceDefinition, 'objectInstanceDefinition')),
+            UtilUri.encodeHierarchicalPath(AssertUtil.notNullOrEmpty(objectId, 'objectId'))
         );
 
         if (forceDelete) {

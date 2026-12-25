@@ -346,9 +346,9 @@ export class ServiceFactory {
 
         // get the right URL
         if (this.#accessMode == AccessMode.Private) {
-            baseUrl = sessionInfo.privateBaseUrl;
+            baseUrl = UtilUri.ensureHttps(sessionInfo.privateBaseUrl);
         } else {
-            baseUrl = sessionInfo.publicBaseUrl;
+            baseUrl = UtilUri.ensureHttps(sessionInfo.publicBaseUrl);
         }
 
         sessionInfo.services.forEach((service) => {

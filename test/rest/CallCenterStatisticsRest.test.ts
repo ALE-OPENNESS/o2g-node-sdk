@@ -372,6 +372,36 @@ describe("CallCenterStatisticsRest", () => {
         expect(result).toBe(true);
     });
 
+    it.each([[200, true], [404, false]])("should put the updated context (HTTP %d)", async (status, expected) => {
+
+        mockHttpClient.put.mockResolvedValue(new HttpResponse(status, null, ""));
+
+        const filter = StatsFilter.createAgentFilter();
+        filter.addNumbers("2000");
+        filter.setAgentAttributes(StatsAgentAttributes.acdWorkTDur);
+
+        const context: StatsContext = new ContextImpl("ctx01", "john doe");
+        context.label = "new label";
+        context.description = "new description";
+        context.filter = filter;
+
+        expect(await service.updateContext(context)).toBe(expected);
+
+        const [url, body] = mockHttpClient.put.mock.calls[0];
+        expect(url).toBe("/ccstate/scope/john%20doe/ctx/ctx01");
+        expect(JSON.parse(body?.content)).toMatchObject({
+            supervisorId: "john doe",
+            label: "new label",
+            description: "new description",
+            filter: { agentFilter: { numbers: ["2000"], agentAttributes: ["acdWorkTDur"] } }
+        });
+    });
+
+    it("should not update a context without filter", async () => {
+        await expect(service.updateContext(new ContextImpl("ctx01", "john doe"))).rejects.toThrow();
+        expect(mockHttpClient.put).not.toHaveBeenCalled();
+    });
+
     it("should call delete when deleting one context", async () => {
 
         // Arrange: mock the HTTP response

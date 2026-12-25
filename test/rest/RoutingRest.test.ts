@@ -255,6 +255,27 @@ describe('RoutingRest Full Suite', () => {
         });
     });
 
+    it('setRemoteExtensionActivation should send selected=false when deactivating', async () => {
+
+        mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
+
+        await service.setRemoteExtensionActivation(false, "oxe1000");
+
+        const [url, body] = mockHttpClient.post.mock.calls[0];
+
+        expect(url).toBe(`${baseUri}?loginName=oxe1000`);
+
+        expect(JSON.parse((body as HttpContent).content)).toEqual({
+            presentationRoutes: [
+                {
+                    destinations: [
+                        { type: "MOBILE", selected: false }
+                    ]
+                }
+            ]
+        });
+    });
+
     // ----------------------------
     // Routing State
     // ----------------------------

@@ -99,6 +99,7 @@ export * from './types/comlog/query-result';
 export * from './types/comlog/reason';
 export * from './types/comlog/role';
 
+export * from './types/common/account';
 export * from './types/common/date-range';
 export * from './types/common/day-of-week';
 export * from './types/common/device-type';
@@ -221,6 +222,7 @@ export * from './log-level';
 
 import Application, { O2G_RECONNECTED, O2G_SERVER_SWITCHED, O2G_SESSION_LOST } from './internal/o2g-application';
 import { TlsOptions } from './tls-options';
+import { Account } from './types/common/account';
 
 function countCerts(ca: string | Buffer | Array<string | Buffer>): number {
     const entries = Array.isArray(ca) ? ca : [ca];
@@ -306,6 +308,8 @@ export class O2G {
      * The event name fired when the session is lost due to a server crash
      * or network failure. The SDK will automatically attempt to recover.
      * Use with {@link O2G.on} to show a "reconnecting" indicator in your UI.
+     * When `reason` is `'credentials-rejected'`, the automatic recovery has stopped:
+     * call {@link O2G.login} again.
      *
      * @example
      * ```ts
@@ -529,8 +533,11 @@ export class O2G {
      * After calling this method, {@link O2G.initialize} must be called again before reuse.
      */ static async shutdown(): Promise<void> {
         if (this._application) {
-            await this._application.close();
-            this._application = null;
+            try {
+                await this._application.close();
+            } finally {
+                this._application = null;
+            }
         }
     }
 
@@ -540,6 +547,27 @@ export class O2G {
     static get currentHost(): Host {
         if (!this._application) throw new Error('Application not initialized.');
         return this._application.currentHost;
+    }
+
+    /**
+     * Whether the current session has been opened by an administrator.
+     *
+     * @throws if {@link O2G.login} has not succeeded yet
+     */
+    static get isAdmin(): boolean {
+        if (!this._application) throw new Error('Application not initialized.');
+        return this._application.isAdmin;
+    }
+
+    /**
+     * Returns the account used to open the current session: login name, O2G user
+     * login name and password expiry warning.
+     *
+     * @throws if {@link O2G.login} has not succeeded yet
+     */
+    static get account(): Account {
+        if (!this._application) throw new Error('Application not initialized.');
+        return this._application.account;
     }
 
     /**

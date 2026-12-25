@@ -231,7 +231,7 @@ export class CallCenterAgent extends EventEmitter {
      * @param loginName the agent login name
      * @returns `true` if the operation succeeded; `false` otherwise.
      */
-    async setPause(loginName: string | null = null) {
+    async setPause(loginName: string | null = null): Promise<boolean> {
         return await this.#ccAgentRest.setPause(loginName);
     }
 
