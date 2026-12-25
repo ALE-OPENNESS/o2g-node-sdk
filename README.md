@@ -54,6 +54,27 @@ await O2G.telephony.makeCall("1234", "5678");
 await O2G.shutdown();
 ```
 
+## What's New in 2.6.4
+
+> **Breaking change:** if you pass `loginName` to `makeCallEx()`, add the new
+> `secretIdentity` argument before it (`false` keeps the previous behavior):
+> `makeCallEx(deviceId, callee, autoAnswer, inhibitProgressTone, correlatorData, callingNumber, false, loginName)`.
+> In JavaScript, an outdated call raises no error, so check your code.
+
+**Added**
+
+- `O2G.telephony.makeCallEx()` accepts an optional `secretIdentity` parameter to
+  hide the calling identity of an external call. It only takes effect together
+  with `callingNumber`.
+
+**Fixed**
+
+- `O2G.phoneSetProgramming.setAssociate()` now sends the associate number in the
+  field expected by the O2G server.
+- The `O2G.phoneSetProgramming` methods now accept `null` as `loginName` to
+  designate the user of the current session. It remains required in an
+  administrator session.
+
 ## What's New in 2.6.3
 
 Bug fix, no API change.

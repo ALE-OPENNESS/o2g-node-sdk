@@ -72,7 +72,7 @@ export class ServiceEndPoint {
             this.#logger.debug('Session opened: TimeToLive = {}', sessionInfo.timeToLive);
             this.#serviceFactory.setServices(sessionInfo);
             const account = new Account(login, authenticationResult.loginName, authenticationResult.expired);
-            return new Session(this.#serviceFactory, sessionInfo, account, monitoringPolicy, agent);
+            return new Session(this.#serviceFactory, sessionInfo, account, monitoringPolicy, agent, supervisedAccount);
         } 
         else {
             await sessionsService.close();

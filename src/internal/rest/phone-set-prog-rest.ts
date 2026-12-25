@@ -366,7 +366,7 @@ export default class PhoneSetProgrammingRest extends RestService {
         );
 
         const json = JSON.stringify({
-            associate: AssertUtil.notNullOrEmpty(associate, 'associate'),
+            number: AssertUtil.notNullOrEmpty(associate, 'associate'),
         });
         if (this.#logger.isLevelEnabled(LogLevel.DEBUG)) { 
             this.#logger.debug(`setAssociate request={}`, json);

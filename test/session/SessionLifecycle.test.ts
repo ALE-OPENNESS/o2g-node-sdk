@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Host, LogLevel, O2G, O2GServers, Subscription } from '../../src/o2g-node-sdk';
+import { Host, LogLevel, O2G, O2GServers, Subscription, SupervisedAccount } from '../../src/o2g-node-sdk';
 
 const BASE = 'http://o2g/api/rest/1.0';
 
@@ -9,6 +9,7 @@ class FakeServer {
     authCount = 0;
     authResult = {};
     admin?: boolean;
+    sessionLogin?: string;
     chunk: () => Response = () => new Response(null, { status: 500 });
     readonly requests: string[] = [];
 
@@ -29,10 +30,12 @@ class FakeServer {
                 return json({
                     timeToLive: 600,
                     admin: this.admin,
+                    login: this.sessionLogin,
                     privateBaseUrl: BASE,
                     services: [
                         { serviceName: 'Users', relativeUrl: '/users' },
                         { serviceName: 'Telephony', relativeUrl: '/telephony' },
+                        { serviceName: 'PhoneSetProgramming', relativeUrl: '/users' },
                         { serviceName: 'Subscriptions', relativeUrl: '/subscriptions' },
                     ],
                 });
@@ -173,6 +176,60 @@ describe('Session lifecycle', () => {
         expect(api.isAdmin).toBe(false);
         expect(api.account.o2gUserLoginName).toBe('user');
         expect(api.account.goingToExpire).toBe(false);
+    });
+
+    describe('phoneSetProgramming with a null loginName', () => {
+        const PREFIX = 'https://o2g/api/rest/1.0/users';
+
+        it('uses the login of the session', async () => {
+            server.authResult = { loginName: 'oxe1000' };
+            server.sessionLogin = 'oxe1001';
+            await api.login('user', 'pwd');
+            await api.phoneSetProgramming.setAssociate(null, '1234', '4321');
+            expect(server.requests).toContain(`PUT ${PREFIX}/oxe1001/devices/1234/associate`);
+        });
+
+        it('falls back to the login given by the authentication', async () => {
+            server.authResult = { loginName: 'oxe1000' };
+            await api.login('user', 'pwd');
+            await api.phoneSetProgramming.getDevices(null);
+            expect(server.requests).toContain(`GET ${PREFIX}/oxe1000/devices`);
+        });
+
+        it('keeps an explicit loginName', async () => {
+            server.sessionLogin = 'oxe1000';
+            await api.login('user', 'pwd');
+            await api.phoneSetProgramming.lockDevice('oxe2000', '1234');
+            expect(server.requests).toContain(`PUT ${PREFIX}/oxe2000/devices/1234/lock?activate=true`);
+        });
+
+        it('is rejected in an administrator session', async () => {
+            server.admin = true;
+            server.sessionLogin = 'admin';
+            await api.login('admin', 'pwd');
+            await expect(api.phoneSetProgramming.getDevices(null)).rejects.toThrow('loginName');
+        });
+
+        it('uses the supervised user, never the supervisor', async () => {
+            server.admin = true;
+            server.sessionLogin = 'admin';
+            await api.login('admin', 'pwd', SupervisedAccount.withLoginName('oxe3000'));
+            await api.phoneSetProgramming.getDevices(null);
+            expect(server.requests).toContain(`GET ${PREFIX}/oxe3000/devices`);
+        });
+
+        it.each([['oxe3000', true], ['admin', false]])(
+            'handles a user supervised by phone number when the session login is %s', async (login, accepted) => {
+            server.sessionLogin = login;
+            await api.login('admin', 'pwd', SupervisedAccount.withPhoneNumber('3000'));
+            const devices = api.phoneSetProgramming.getDevices(null);
+            if (accepted) {
+                await devices;
+                expect(server.requests).toContain(`GET ${PREFIX}/oxe3000/devices`);
+            } else {
+                await expect(devices).rejects.toThrow('loginName');
+            }
+        });
     });
 
     it('masks the codes of private and business calls in the logs', async () => {

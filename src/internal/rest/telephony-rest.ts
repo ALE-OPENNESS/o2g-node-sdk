@@ -178,7 +178,7 @@ export default class TelephonyRest extends RestService {
     async makeCall(deviceId: string, callee: string, autoAnswer: boolean, loginName: string | null): Promise<boolean> {
         this.#logger.info(`makeCall deviceId={}, callee={}, autoAnswer={}, loginName={}`, deviceId, callee, autoAnswer, loginName);
 
-        return this.makeCallEx(deviceId, callee, autoAnswer, false, null, null, loginName);
+        return this.makeCallEx(deviceId, callee, autoAnswer, false, null, null, false, loginName);
     }
 
     async makeCallEx(
@@ -188,9 +188,10 @@ export default class TelephonyRest extends RestService {
         inhibitProgressTone: boolean = false,
         correlatorData: CorrelatorData | null = null,
         callingNumber: string | null = null,
+        secretIdentity: boolean = false,
         loginName: string | null = null
     ): Promise<boolean> {
-        this.#logger.info(`makeCallEx deviceId={}, callee={}, autoAnswer={}, inhibitProgressTone={}, loginName={}`, deviceId, callee, autoAnswer, inhibitProgressTone, loginName);
+        this.#logger.info(`makeCallEx deviceId={}, callee={}, autoAnswer={}, inhibitProgressTone={}, secretIdentity={}, loginName={}`, deviceId, callee, autoAnswer, inhibitProgressTone, secretIdentity, loginName);
 
         let uriPost = UtilUri.appendPath(this._uri, 'calls');
         if (loginName) {
@@ -212,6 +213,11 @@ export default class TelephonyRest extends RestService {
         if (callingNumber) {
             req.callingNumber = callingNumber;
         }
+
+        if (secretIdentity) {
+            req.secretIdentity = secretIdentity;
+        }
+
         let _json = JSON.stringify(req);
         this.#logger.debug(`makeCallEx request={}`, _json);
 

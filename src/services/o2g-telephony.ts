@@ -240,6 +240,10 @@ export class Telephony extends EventEmitter {
      * <p>
      * The `callingNumber` can be used to present a different calling number on the
      * public network in order to mask the real calling extension number.
+     * <p>
+     * For an external call, `secretIdentity` asks the public network to hide the
+     * calling identity. It must be used together with `callingNumber`: the O2G
+     * server ignores it when `callingNumber` is absent.
      *
      * @param deviceId            the device phone number from which the call is placed; if the
      *                            session is opened by a user, this must be one of the user's devices
@@ -250,6 +254,8 @@ export class Telephony extends EventEmitter {
      * @param correlatorData      correlator data to attach to the call
      * @param callingNumber       optional calling number to present to the public network, used to mask
      *                            the real calling extension number
+     * @param secretIdentity      `true` to ask the public network to hide the calling identity; ignored
+     *                            by the server if `callingNumber` is not specified
      * @param loginName           the login name
      * @returns `true` if the operation succeeded; `false` otherwise.
      */
@@ -260,6 +266,7 @@ export class Telephony extends EventEmitter {
         inhibitProgressTone = false,
         correlatorData: CorrelatorData | null = null,
         callingNumber: string | null = null,
+        secretIdentity: boolean = false,
         loginName: string | null = null
     ): Promise<boolean> {
         return await this.#telephonyRest.makeCallEx(
@@ -269,6 +276,7 @@ export class Telephony extends EventEmitter {
             inhibitProgressTone,
             correlatorData,
             callingNumber,
+            secretIdentity,
             loginName
         );
     }

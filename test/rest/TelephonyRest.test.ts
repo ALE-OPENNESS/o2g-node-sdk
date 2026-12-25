@@ -219,6 +219,21 @@ describe('TelephonyRest Full Suite', () => {
         expect(result).toBe(true);
     });
 
+    it('makeCall should pass loginName in the query', async () => {
+
+        mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
+
+        await service.makeCall("3001", "3005", true, 'john');
+
+        const [url, body] = mockHttpClient.post.mock.calls[0];
+        expect(url).toBe(`${baseUri}/calls?loginName=john`);
+        expect(JSON.parse((body as HttpContent).content)).toEqual({
+            deviceId: "3001",
+            callee: "3005",
+            autoAnswer: true
+        });
+    });
+
     // ----------------------------
     // makeCallEx
     // ----------------------------
@@ -228,7 +243,7 @@ describe('TelephonyRest Full Suite', () => {
 
         const correlatorData = new CorrelatorData("Marketing");
         const result = await service.makeCallEx(
-            "3001", "3005", true, true, correlatorData, "012345678", 'john'
+            "3001", "3005", true, true, correlatorData, "012345678", true, 'john'
         );
 
         expect(mockHttpClient.post).toHaveBeenCalled();
@@ -244,10 +259,27 @@ describe('TelephonyRest Full Suite', () => {
             autoAnswer: true,
             inhibitProgressTone: true,
             hexaBinaryAssociatedData: '4d61726b6574696e67',
-            callingNumber: '012345678'
+            callingNumber: '012345678',
+            secretIdentity: true
         });
 
         expect(result).toBe(true);
+    });
+
+    it('makeCallEx should not send secretIdentity by default', async () => {
+
+        mockHttpClient.post.mockResolvedValue(new HttpResponse(200, null, ''));
+
+        await service.makeCallEx("3001", "3005", true, false, null, "012345678");
+
+        const [url, body] = mockHttpClient.post.mock.calls[0];
+        expect(url).toBe(`${baseUri}/calls`);
+        expect(JSON.parse((body as HttpContent).content)).toEqual({
+            deviceId: "3001",
+            callee: "3005",
+            autoAnswer: true,
+            callingNumber: '012345678'
+        });
     });
 
     // ----------------------------

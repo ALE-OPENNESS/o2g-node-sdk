@@ -87,6 +87,14 @@ export class SupervisedAccount {
         return new SupervisedAccount(SupervisedAccountType.LOGIN_NAME, loginName);
     }
 
+    /**
+     * The login name of the supervised user, or `null` if it is identified by its phone number.
+     * @internal
+     */
+    get loginName(): string | null {
+        return this.#type === SupervisedAccountType.LOGIN_NAME ? this.#id : null;
+    }
+
     /** @ignore */
     /** @internal */
     toJson() {

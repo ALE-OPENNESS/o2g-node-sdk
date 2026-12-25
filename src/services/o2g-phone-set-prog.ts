@@ -30,7 +30,10 @@ import { Device } from '../types/common/device';
  * <p>
  * Most methods accept a `loginName` parameter. When `loginName` is `null`, the operation
  * applies to the user of the current session. When specified, it allows an administrator
- * to manage another user's devices.
+ * to manage another user's devices. An administrator session has no user of its own, so
+ * `loginName` is required there: the methods throw an error if it is `null`. This also
+ * applies to a session supervising a user by phone number, if the O2G server does not
+ * return the login name of that user.
  *
  * @example
  * ```typescript
@@ -59,12 +62,19 @@ import { Device } from '../types/common/device';
  */
 export class PhoneSetProgramming {
     #phoneSetProgrRest: PhoneSetProgrammingRest;
+    #sessionLoginName: string | null;
 
     /**
      * @internal
      */
-    constructor(phoneSetProgrRest: PhoneSetProgrammingRest) {
+    constructor(phoneSetProgrRest: PhoneSetProgrammingRest, sessionLoginName: string | null = null) {
         this.#phoneSetProgrRest = phoneSetProgrRest;
+        this.#sessionLoginName = sessionLoginName;
+    }
+
+    // The O2G server requires a login name in the URL, so `null` is replaced by the session user
+    #resolveLogin(loginName: string | null): string | null {
+        return loginName ?? this.#sessionLoginName;
     }
 
     /**
@@ -74,7 +84,7 @@ export class PhoneSetProgramming {
      * @returns the list of {@link Device} objects on success; `null` otherwise.
      */
     async getDevices(loginName: string | null): Promise<Device[] | null> {
-        return this.#phoneSetProgrRest.getDevices(loginName);
+        return this.#phoneSetProgrRest.getDevices(this.#resolveLogin(loginName));
     }
 
     /**
@@ -85,7 +95,7 @@ export class PhoneSetProgramming {
      * @returns the {@link Device} information on success; `null` otherwise.
      */
     async getDevice(loginName: string | null, deviceId: string): Promise<Device | null> {
-        return this.#phoneSetProgrRest.getDevice(loginName, deviceId);
+        return this.#phoneSetProgrRest.getDevice(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -113,7 +123,7 @@ export class PhoneSetProgramming {
      * @see getProgrammedKeys
      */
     async getProgrammableKeys(loginName: string | null, deviceId: string): Promise<ProgrammeableKey[] | null> {
-        return this.#phoneSetProgrRest.getProgrammableKeys(loginName, deviceId);
+        return this.#phoneSetProgrRest.getProgrammableKeys(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -128,7 +138,7 @@ export class PhoneSetProgramming {
      * @see getProgrammableKeys
      */
     async getProgrammedKeys(loginName: string | null, deviceId: string): Promise<ProgrammeableKey[] | null> {
-        return this.#phoneSetProgrRest.getProgrammedKeys(loginName, deviceId);
+        return this.#phoneSetProgrRest.getProgrammedKeys(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -141,7 +151,7 @@ export class PhoneSetProgramming {
      * @see deleteProgrammableKey
      */
     async setProgrammableKey(loginName: string | null, deviceId: string, key: ProgrammeableKey): Promise<boolean> {
-        return this.#phoneSetProgrRest.setProgrammableKey(loginName, deviceId, key);
+        return this.#phoneSetProgrRest.setProgrammableKey(this.#resolveLogin(loginName), deviceId, key);
     }
 
     /**
@@ -154,7 +164,7 @@ export class PhoneSetProgramming {
      * @see setProgrammableKey
      */
     async deleteProgrammableKey(loginName: string | null, deviceId: string, position: number): Promise<boolean> {
-        return this.#phoneSetProgrRest.deleteProgrammableKey(loginName, deviceId, position);
+        return this.#phoneSetProgrRest.deleteProgrammableKey(this.#resolveLogin(loginName), deviceId, position);
     }
 
     /**
@@ -165,7 +175,7 @@ export class PhoneSetProgramming {
      * @returns the list of {@link SoftKey} objects on success; `null` otherwise.
      */
     async getSoftKeys(loginName: string | null, deviceId: string): Promise<SoftKey[] | null> {
-        return this.#phoneSetProgrRest.getSoftKeys(loginName, deviceId);
+        return this.#phoneSetProgrRest.getSoftKeys(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -178,7 +188,7 @@ export class PhoneSetProgramming {
      * @see deleteSoftKey
      */
     async setSoftKey(loginName: string | null, deviceId: string, key: SoftKey): Promise<boolean> {
-        return this.#phoneSetProgrRest.setSoftKey(loginName, deviceId, key);
+        return this.#phoneSetProgrRest.setSoftKey(this.#resolveLogin(loginName), deviceId, key);
     }
 
     /**
@@ -191,7 +201,7 @@ export class PhoneSetProgramming {
      * @see setSoftKey
      */
     async deleteSoftKey(loginName: string | null, deviceId: string, position: number): Promise<boolean> {
-        return this.#phoneSetProgrRest.deleteSoftKey(loginName, deviceId, position);
+        return this.#phoneSetProgrRest.deleteSoftKey(this.#resolveLogin(loginName), deviceId, position);
     }
 
     /**
@@ -203,7 +213,7 @@ export class PhoneSetProgramming {
      * @see unlockDevice
      */
     async lockDevice(loginName: string | null, deviceId: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.lockDevice(loginName, deviceId);
+        return this.#phoneSetProgrRest.lockDevice(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -215,7 +225,7 @@ export class PhoneSetProgramming {
      * @see lockDevice
      */
     async unlockDevice(loginName: string | null, deviceId: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.unlockDevice(loginName, deviceId);
+        return this.#phoneSetProgrRest.unlockDevice(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -230,7 +240,7 @@ export class PhoneSetProgramming {
      * @see disableCampon
      */
     async enableCampon(loginName: string | null, deviceId: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.enableCampon(loginName, deviceId);
+        return this.#phoneSetProgrRest.enableCampon(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -242,7 +252,7 @@ export class PhoneSetProgramming {
      * @see enableCampon
      */
     async disableCampon(loginName: string | null, deviceId: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.disableCampon(loginName, deviceId);
+        return this.#phoneSetProgrRest.disableCampon(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -254,7 +264,7 @@ export class PhoneSetProgramming {
      * @see setPinCode
      */
     async getPinCode(loginName: string | null, deviceId: string): Promise<Pin | null> {
-        return this.#phoneSetProgrRest.getPinCode(loginName, deviceId);
+        return this.#phoneSetProgrRest.getPinCode(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -267,7 +277,7 @@ export class PhoneSetProgramming {
      * @see getPinCode
      */
     async setPinCode(loginName: string | null, deviceId: string, code: Pin): Promise<boolean> {
-        return this.#phoneSetProgrRest.setPinCode(loginName, deviceId, code);
+        return this.#phoneSetProgrRest.setPinCode(this.#resolveLogin(loginName), deviceId, code);
     }
 
     /**
@@ -281,7 +291,7 @@ export class PhoneSetProgramming {
      * @returns the {@link DynamicState} on success; `null` otherwise.
      */
     async getDynamicState(loginName: string | null, deviceId: string): Promise<DynamicState | null> {
-        return this.#phoneSetProgrRest.getDynamicState(loginName, deviceId);
+        return this.#phoneSetProgrRest.getDynamicState(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -297,7 +307,7 @@ export class PhoneSetProgramming {
      *
      * // Check the dynamic state to verify the association is active
      * const state = await O2G.phoneSetProgramming.getDynamicState(null, "1234");
-     * console.log("Associated device:", state?.associatedNumber);
+     * console.log("Associated device:", state?.associate);
      * ```
      *
      * @param loginName the user login name, or `null` for the current session user.
@@ -306,7 +316,7 @@ export class PhoneSetProgramming {
      * @returns `true` if the operation succeeded; `false` otherwise.
      */
     async setAssociate(loginName: string | null, deviceId: string, associate: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.setAssociate(loginName, deviceId, associate);
+        return this.#phoneSetProgrRest.setAssociate(this.#resolveLogin(loginName), deviceId, associate);
     }
 
     /**
@@ -317,10 +327,6 @@ export class PhoneSetProgramming {
      *
      * @example
      * ```typescript
-     * // Check current remote extension state before activating
-     * const state = await O2G.phoneSetProgramming.getDynamicState(null, "1234");
-     * console.log("Remote extension active:", state?.remoteExtensionActivated);
-     *
      * // Activate the remote extension
      * await O2G.phoneSetProgramming.activateRemoteExtension(null, "1234");
      *
@@ -335,7 +341,7 @@ export class PhoneSetProgramming {
      * @see getDynamicState
      */
     async activateRemoteExtension(loginName: string | null, deviceId: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.activateRemoteExtension(loginName, deviceId);
+        return this.#phoneSetProgrRest.activateRemoteExtension(this.#resolveLogin(loginName), deviceId);
     }
 
     /**
@@ -348,6 +354,6 @@ export class PhoneSetProgramming {
      * @see getDynamicState
      */
     async deactivateRemoteExtension(loginName: string | null, deviceId: string): Promise<boolean> {
-        return this.#phoneSetProgrRest.deactivateRemoteExtension(loginName, deviceId);
+        return this.#phoneSetProgrRest.deactivateRemoteExtension(this.#resolveLogin(loginName), deviceId);
     }
 }

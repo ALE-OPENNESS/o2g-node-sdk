@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.6.4] - 2026-12-25
+
+### Added
+
+- `Telephony.makeCallEx()` accepts an optional `secretIdentity` parameter, which asks the public network to hide the calling identity of an external call. It must be used together with `callingNumber`; the O2G server ignores it otherwise. The field is only sent when it is `true`.
+
+### Changed
+
+- **Breaking:** in `Telephony.makeCallEx()`, the new `secretIdentity` parameter is placed before `loginName`, which remains the last parameter. Calls that pass `loginName` must be updated, e.g. `makeCallEx(deviceId, callee, autoAnswer, inhibitProgressTone, correlatorData, callingNumber, false, loginName)`. TypeScript reports outdated calls at compile time; in JavaScript there is no error: the login name is taken as `secretIdentity` and is no longer sent to the server.
+
+### Fixed
+
+- `PhoneSetProgramming.setAssociate()` now sends the associate number in the `number` field expected by the O2G server, instead of `associate`. The method signature is unchanged.
+- The `PhoneSetProgramming` methods now accept `null` as `loginName` to designate the user of the current session, as documented, instead of throwing an error. `loginName` remains required in an administrator session.
+
 ## [2.6.3] - 2026-12-25
 
 ### Fixed

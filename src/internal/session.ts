@@ -47,6 +47,7 @@ import { ObjectsContainer, TYPES } from './util/injection-container';
 import { EventDispatcher } from '../types/events/events';
 import { BehaviorAction, SessionMonitoringPolicy } from '../session-monitoring-policy';
 import { Account } from '../types/common/account';
+import { SupervisedAccount } from '../supervised-account';
 import { Agent } from 'undici';
 
 
@@ -61,6 +62,7 @@ export class Session {
     #monitoringPolicy: SessionMonitoringPolicy;
     #onSessionLostCallback: ((reason: string) => void) | undefined;
     #agent: Agent | undefined;
+    #supervisedAccount: SupervisedAccount | null;
     #closed = false;
 
     #logger = Logger.create('Session');
@@ -70,13 +72,15 @@ export class Session {
         sessionInfo: SessionInfo,
         account: Account,
         monitoringPolicy: SessionMonitoringPolicy,
-        agent?: Agent
+        agent?: Agent,
+        supervisedAccount: SupervisedAccount | null = null
     ) {
         this.#serviceFactory = serviceFactory;
         this.#sessionInfo = sessionInfo;
         this.#account = account;
         this.#monitoringPolicy = monitoringPolicy;
         this.#agent = agent;
+        this.#supervisedAccount = supervisedAccount;
 
         this.startKeepAlive();
     }
@@ -96,6 +100,25 @@ export class Session {
 
     get account(): Account {
         return this.#account;
+    }
+
+    /**
+     * The O2G login name of the user this session acts for, or `null` when there is
+     * none (administrator session) or when it cannot be determined.
+     */
+    get userLoginName(): string | null {
+        const { login, admin } = this.#sessionInfo;
+        const { loginName, o2gUserLoginName } = this.#account;
+
+        if (this.#supervisedAccount) {
+            if (this.#supervisedAccount.loginName) {
+                return this.#supervisedAccount.loginName;
+            }
+            // Supervised by phone number: only trust the session login if it is not the supervisor's
+            return login && login !== loginName && login !== o2gUserLoginName ? login : null;
+        }
+
+        return admin ? null : login || o2gUserLoginName;
     }
 
     // ── Service getters ───────────────────────────────────────────────────
@@ -198,7 +221,10 @@ export class Session {
     }
 
     getPhoneSetProgrammingService(): PhoneSetProgramming {
-        return new PhoneSetProgramming(this.#serviceFactory.getPhoneSetProgrammingService());
+        return new PhoneSetProgramming(
+            this.#serviceFactory.getPhoneSetProgrammingService(),
+            this.userLoginName
+        );
     }
 
     getMessagingService(): Messaging {
